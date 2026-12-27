@@ -1149,3 +1149,223 @@ input:focus, select:focus { border-color: #2563eb; background: #ffffff; }
         font-size: 1.2rem;
     }
 }
+
+.header-profile {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}
+
+.avatar-badge,
+.avatar-large {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  overflow: hidden;
+  background: #2b3245;
+  color: #fff;
+  font-weight: 700;
+}
+
+.avatar-badge {
+  width: 32px;
+  height: 32px;
+  font-size: 14px;
+}
+
+.avatar-large {
+  width: 72px;
+  height: 72px;
+  font-size: 28px;
+}
+
+.avatar-badge img,
+.avatar-large img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* === ПРОФИЛЬ И ДОСТИЖЕНИЯ === */
+.profile-header-card {
+    background: #ffffff;
+    border: 1px solid var(--border-light);
+    border-radius: 20px;
+    padding: 22px 26px;
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    box-shadow: var(--shadow-sm);
+    margin: 14px 0 26px;
+}
+
+.profile-big-avatar {
+    width: 72px;
+    height: 72px;
+    border-radius: 20px;
+    background: #eff6ff;
+    border: 1.5px solid #bfdbfe;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 2.3rem;
+    flex-shrink: 0;
+}
+
+.ach-section-title {
+    font-size: 1.1rem;
+    font-weight: 800;
+    color: var(--text-main);
+    margin: 22px 0 12px;
+}
+
+.ach-grid {
+    display: grid;
+    gap: 12px;
+}
+
+.ach-card {
+    background: #ffffff;
+    border: 1px solid var(--border-light);
+    border-radius: 16px;
+    padding: 16px 20px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 14px;
+    box-shadow: var(--shadow-sm);
+    flex-wrap: wrap;
+}
+
+.ach-card.todo {
+    background: #f8fafc;
+    opacity: 0.78;
+}
+
+.ach-title {
+    font-weight: 800;
+    color: var(--text-main);
+    margin-bottom: 4px;
+}
+
+.ach-desc {
+    font-size: 0.88rem;
+    color: var(--text-muted);
+}
+
+.ach-reward {
+    font-weight: 800;
+    color: var(--gold-text);
+    background: var(--gold-bg);
+    border: 1px solid var(--gold-border);
+    padding: 6px 12px;
+    border-radius: 999px;
+    font-size: 0.85rem;
+}
+
+.ach-claimed {
+    font-weight: 700;
+    color: #059669;
+    background: #ecfdf5;
+    padding: 6px 12px;
+    border-radius: 999px;
+    font-size: 0.85rem;
+}
+
+.ach-empty {
+    background: #ffffff;
+    border: 1px dashed #cbd5e1;
+    border-radius: 14px;
+    padding: 14px 18px;
+    color: var(--text-muted);
+    font-size: 0.9rem;
+}
+
+/* === ОКНО РЕЗУЛЬТАТА ПАРТИИ === */
+.result-modal-card {
+    max-width: 420px;
+    text-align: center;
+}
+
+.result-modal-body {
+    padding: 32px 26px 24px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+}
+
+.result-badge {
+    width: 78px;
+    height: 78px;
+    border-radius: 24px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 2.5rem;
+    margin-bottom: 4px;
+}
+
+.result-badge.win {
+    background: #ecfdf5;
+    border: 2px solid #6ee7b7;
+}
+
+.result-badge.lose {
+    background: #fef2f2;
+    border: 2px solid #fca5a5;
+}
+
+.result-badge.draw {
+    background: #eff6ff;
+    border: 2px solid #93c5fd;
+}
+
+.result-title {
+    font-size: 1.5rem;
+    font-weight: 800;
+    color: var(--text-main);
+}
+
+.result-amount {
+    margin-top: 8px;
+    padding: 10px 22px;
+    border-radius: 999px;
+    font-size: 1.2rem;
+    font-weight: 800;
+}
+
+.result-amount.win {
+    background: var(--gold-bg);
+    color: var(--gold-text);
+    border: 1.5px solid var(--gold-border);
+}
+
+.result-amount.lose {
+    background: #fee2e2;
+    color: #b91c1c;
+    border: 1.5px solid #f87171;
+}
+
+.result-amount.draw {
+    background: #e0f2fe;
+    color: #0369a1;
+    border: 1.5px solid #7dd3fc;
+}
+
+.result-extra {
+    font-size: 0.86rem;
+    font-weight: 700;
+    color: var(--text-muted);
+    min-height: 18px;
+}
+
+.result-modal-footer {
+    justify-content: center;
+}
+
+.result-modal-footer button {
+    flex: 1;
+}
