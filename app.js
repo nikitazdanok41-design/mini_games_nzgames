@@ -15,7 +15,23 @@ const App = {
         { id: 'win_thousand', title: 'Козырный марьяж', desc: 'Победить в игре «Тысяча (1000)»', reward: 500, check: (a) => ((a.winsByGame && a.winsByGame.thousand) || 0) >= 1 },
         { id: 'win_billiards', title: 'Точный кий', desc: 'Победить в игре «Бильярд (Пул)»', reward: 500, check: (a) => ((a.winsByGame && a.winsByGame.billiards) || 0) >= 1 },
         { id: 'win_checkers', title: 'Путь в дамки', desc: 'Победить в игре «Русские Шашки»', reward: 500, check: (a) => ((a.winsByGame && a.winsByGame.checkers) || 0) >= 1 },
-        { id: 'win_erudite', title: 'Словарный запас', desc: 'Победить в игре «Эрудит»', reward: 500, check: (a) => ((a.winsByGame && a.winsByGame.erudite) || 0) >= 1 }
+        { id: 'win_erudite', title: 'Словарный запас', desc: 'Победить в игре «Эрудит»', reward: 500, check: (a) => ((a.winsByGame && a.winsByGame.erudite) || 0) >= 1 },
+        { id: 'games_10', title: 'Завсегдатай', desc: 'Сесть за игровой стол 10 раз', reward: 700, check: (a) => (a.gamesPlayed || 0) >= 10 },
+        { id: 'games_25', title: 'Ветеран клуба', desc: 'Сесть за игровой стол 25 раз', reward: 1600, check: (a) => (a.gamesPlayed || 0) >= 25 },
+        { id: 'wins_15', title: 'Чемпион NZGames', desc: 'Одержать 15 побед против ботов', reward: 2500, check: (a) => (a.wins || 0) >= 15 },
+        { id: 'streak_5', title: 'Неудержимый', desc: 'Выиграть 5 партий подряд без поражений', reward: 1800, check: (a) => (a.winStreak || 0) >= 5 },
+        { id: 'login_streak_7', title: 'Неделя в игре', desc: 'Заходить на портал 7 дней подряд', reward: 1500, check: (a) => (a.loginStreak || 0) >= 7 },
+        { id: 'high_roller', title: 'Высокие ставки', desc: 'Сыграть партию со ставкой от 2000 🪙', reward: 700, check: (a) => (a.maxBet || 0) >= 2000 },
+        { id: 'all_in_5k', title: 'Ва-банк', desc: 'Сыграть партию со ставкой от 5000 🪙', reward: 1500, check: (a) => (a.maxBet || 0) >= 5000 },
+        { id: 'beat_vasya', title: 'Экзамен сдан', desc: 'Обыграть Бот-Васю хотя бы 1 раз', reward: 350, check: (a) => ((a.winsByBot && a.winsByBot.vasya) || 0) >= 1 },
+        { id: 'beat_pro', title: 'На равных с профи', desc: 'Обыграть Бот-Про хотя бы 1 раз', reward: 600, check: (a) => ((a.winsByBot && a.winsByBot.pro) || 0) >= 1 },
+        { id: 'beat_vip', title: 'Гроза VIP-стола', desc: 'Обыграть Бот-Мастера 3 раза', reward: 1400, check: (a) => ((a.winsByBot && a.winsByBot.vip) || 0) >= 3 },
+        { id: 'win_battleship', title: 'Адмирал флота', desc: 'Победить в игре «Морской Бой»', reward: 500, check: (a) => ((a.winsByGame && a.winsByGame.battleship) || 0) >= 1 },
+        { id: 'bs_dreadnought', title: 'Гроза дредноутов', desc: 'Потопить вражеский Дредноут в «Морском Бое»', reward: 450, check: (a) => (a.bsDreadnoughts || 0) >= 1 },
+        { id: 'bs_sniper', title: 'Снайпер эскадры', desc: 'Сделать 3 точных попадания подряд в «Морском Бое»', reward: 600, check: (a) => (a.bsMaxHitStreak || 0) >= 3 },
+        { id: 'bs_flawless', title: 'Непотопляемый', desc: 'Победить в «Морском Бое», сохранив минимум 5 кораблей', reward: 900, check: (a) => Boolean(a.bsFlawlessWin) },
+        { id: 'bs_wins_3', title: 'Владыка морей', desc: 'Одержать 3 победы в игре «Морской Бой»', reward: 1200, check: (a) => ((a.winsByGame && a.winsByGame.battleship) || 0) >= 3 }
+
     ],
 
     authMode: 'login',
@@ -45,8 +61,12 @@ const App = {
         if (!Array.isArray(acc.claimedAchievements)) acc.claimedAchievements = [];
         if (!acc.winsByGame || typeof acc.winsByGame !== 'object') acc.winsByGame = {};
         if (typeof acc.winStreak !== 'number') acc.winStreak = 0;
-
+        if (!acc.winsByBot || typeof acc.winsByBot !== 'object') acc.winsByBot = {};
+        if (typeof acc.maxBet !== 'number') acc.maxBet = 0;
+        if (typeof acc.loginStreak !== 'number') acc.loginStreak = 0;
+        if (typeof acc.lastVisitDate !== 'string') acc.lastVisitDate = '';
     },
+
 
     getAllAccounts() {
         try {
@@ -113,6 +133,7 @@ const App = {
         const accounts = this.getAllAccounts();
         this.accountData = accounts[login];
         this.ensureFields(this.accountData);
+        this.updateLoginStreak();
         this.checkAchievements();
 
         document.getElementById('screen-auth').classList.remove('active');
@@ -136,6 +157,35 @@ const App = {
         document.getElementById('screen-auth').classList.add('active');
         document.getElementById('auth-password').value = '';
     },
+
+    getLocalDateKey(date = new Date()) {
+        const y = date.getFullYear();
+        const m = String(date.getMonth() + 1).padStart(2, '0');
+        const d = String(date.getDate()).padStart(2, '0');
+        return y + '-' + m + '-' + d;
+    },
+
+    updateLoginStreak() {
+        if (!this.accountData) return;
+        this.ensureFields(this.accountData);
+
+        const now = new Date();
+        const today = this.getLocalDateKey(now);
+        if (this.accountData.lastVisitDate === today) return;
+
+        const yesterdayDate = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1);
+        const yesterday = this.getLocalDateKey(yesterdayDate);
+
+        if (this.accountData.lastVisitDate === yesterday) {
+            this.accountData.loginStreak = (this.accountData.loginStreak || 0) + 1;
+        } else {
+            this.accountData.loginStreak = 1;
+        }
+
+        this.accountData.lastVisitDate = today;
+        this.saveCurrentAccount();
+    },
+
 
     checkAchievements() {
         if (!this.accountData) return;
@@ -334,6 +384,10 @@ const App = {
         this.accountData.balance = 5000;
         this.accountData.wins = 0;
         this.accountData.winsByGame = {};
+        this.accountData.winsByBot = {};
+        this.accountData.maxBet = 0;
+        this.accountData.loginStreak = 1;
+        this.accountData.lastVisitDate = this.getLocalDateKey();
         this.accountData.winStreak = 0;
         this.accountData.gamesPlayed = 0;
         this.accountData.playedGameIds = [];
@@ -489,6 +543,7 @@ const App = {
         this.accountData.balance -= bet;
         bot.balance -= bet;
         this.accountData.gamesPlayed = (this.accountData.gamesPlayed || 0) + 1;
+        this.accountData.maxBet = Math.max(this.accountData.maxBet || 0, bet);
         if (!this.accountData.playedGameIds.includes(this.currentGameId)) {
             this.accountData.playedGameIds.push(this.currentGameId);
         }
@@ -526,8 +581,18 @@ const App = {
             }
         }
         if (this.currentGameId === 'erudite') EruditeGame.start(container, bet);
+
+        if (this.currentGameId === 'battleship') {
+            if (typeof BattleshipGame !== 'undefined') {
+                BattleshipGame.start(container, bet);
+            } else {
+                alert('Файл battleship.js не загрузился или содержит ошибку.');
+            }
+        }
+
     },
 
+    
     finishGame(result) {
         const bot = this.accountData.bots.find(b => b.id === this.activeBotId);
         const totalPot = this.currentBet * 2;
@@ -538,10 +603,19 @@ const App = {
             this.accountData.balance += totalPot;
             this.accountData.wins = (this.accountData.wins || 0) + 1;
             this.accountData.winStreak = (this.accountData.winStreak || 0) + 1;
+
             if (!this.accountData.winsByGame || typeof this.accountData.winsByGame !== 'object') {
                 this.accountData.winsByGame = {};
             }
             this.accountData.winsByGame[this.currentGameId] = (this.accountData.winsByGame[this.currentGameId] || 0) + 1;
+
+            if (!this.accountData.winsByBot || typeof this.accountData.winsByBot !== 'object') {
+                this.accountData.winsByBot = {};
+            }
+            if (this.activeBotId) {
+                this.accountData.winsByBot[this.activeBotId] = (this.accountData.winsByBot[this.activeBotId] || 0) + 1;
+            }
+
             msg = '🎉 Победа, ' + this.accountData.displayName + '!\nВесь банк ' + totalPot + ' 🪙 зачислен вам!';
         } else if (result === 'lose') {
             this.accountData.winStreak = 0;
@@ -563,8 +637,65 @@ const App = {
 
         this.activeBotId = null;
         this.renderTables();
+        this.exitTableFullscreen();
         this.showScreen('screen-lobby');
         alert(msg);
+    },
+
+
+    isTableFullscreen() {
+        const table = document.getElementById('screen-table');
+        const fsEl = document.fullscreenElement || document.webkitFullscreenElement;
+        return Boolean(fsEl || (table && table.classList.contains('table-expanded')));
+    },
+
+    updateFullscreenBtn() {
+        const btn = document.getElementById('fullscreen-btn');
+        if (!btn) return;
+        btn.innerText = this.isTableFullscreen() ? '🗗 Свернуть' : '⛶ На весь экран';
+    },
+
+    async toggleFullscreen() {
+        const table = document.getElementById('screen-table');
+        if (!table) return;
+
+        const fsEl = document.fullscreenElement || document.webkitFullscreenElement;
+        if (fsEl) {
+            if (document.exitFullscreen) await document.exitFullscreen().catch(() => {});
+            else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+            table.classList.remove('table-expanded');
+            this.updateFullscreenBtn();
+            return;
+        }
+
+        if (table.classList.contains('table-expanded')) {
+            table.classList.remove('table-expanded');
+            this.updateFullscreenBtn();
+            return;
+        }
+
+        const req = table.requestFullscreen || table.webkitRequestFullscreen;
+        if (req) {
+            try {
+                await req.call(table);
+            } catch {
+                table.classList.add('table-expanded');
+            }
+        } else {
+            table.classList.add('table-expanded');
+        }
+        this.updateFullscreenBtn();
+    },
+
+    exitTableFullscreen() {
+        const table = document.getElementById('screen-table');
+        if (table) table.classList.remove('table-expanded');
+        const fsEl = document.fullscreenElement || document.webkitFullscreenElement;
+        if (fsEl) {
+            if (document.exitFullscreen) document.exitFullscreen().catch(() => {});
+            else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+        }
+        this.updateFullscreenBtn();
     },
 
 
@@ -573,12 +704,18 @@ const App = {
         const totalPot = this.currentBet * 2;
         if (confirm('Если сдаться и покинуть стол, банк ' + totalPot + ' 🪙 заберёт бот. Выйти?')) {
             if (bot) bot.balance += totalPot;
+            this.accountData.winStreak = 0;
             this.activeBotId = null;
             this.saveCurrentAccount();
             this.renderTables();
+            this.exitTableFullscreen();
             this.showScreen('screen-lobby');
         }
     }
 };
 
 App.init();
+
+document.addEventListener('fullscreenchange', () => App.updateFullscreenBtn());
+document.addEventListener('webkitfullscreenchange', () => App.updateFullscreenBtn());
+
