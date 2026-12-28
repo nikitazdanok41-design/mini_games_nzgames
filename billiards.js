@@ -353,24 +353,86 @@ const BilliardsGame = {
             const cue = this.balls[0];
             const dx = cue.x - this.mousePos.x;
             const dy = cue.y - this.mousePos.y;
-            const angle = Math.atan2(dy, dx);
+            const pullDist = Math.hypot(dx, dy);
 
-            ctx.save();
-            ctx.setLineDash([6, 6]);
-            ctx.strokeStyle = 'rgba(255, 255, 255, 0.75)';
-            ctx.lineWidth = 2;
-            ctx.beginPath();
-            ctx.moveTo(cue.x, cue.y);
-            ctx.lineTo(cue.x + Math.cos(angle) * 240, cue.y + Math.sin(angle) * 240);
-            ctx.stroke();
-            ctx.restore();
+            if (pullDist > 2) {
+                const angle = Math.atan2(dy, dx);
+                const dirX = Math.cos(angle);
+                const dirY = Math.sin(angle);
 
-            ctx.strokeStyle = '#fde68a';
-            ctx.lineWidth = 5;
-            ctx.beginPath();
-            ctx.moveTo(cue.x - Math.cos(angle) * 20, cue.y - Math.sin(angle) * 20);
-            ctx.lineTo(this.mousePos.x, this.mousePos.y);
-            ctx.stroke();
+                let bestT = 1000;
+                if (dirX < -1e-6) bestT = Math.min(bestT, (pad + cue.r - cue.x) / dirX);
+                if (dirX > 1e-6) bestT = Math.min(bestT, (W - pad - cue.r - cue.x) / dirX);
+                if (dirY < -1e-6) bestT = Math.min(bestT, (pad + cue.r - cue.y) / dirY);
+                if (dirY > 1e-6) bestT = Math.min(bestT, (H - pad - cue.r - cue.y) / dirY);
+
+                let hitBall = null;
+
+                for (let b of this.balls) {
+                    if (b.isCue || b.sunk) continue;
+                    const ocX = b.x - cue.x;
+                    const ocY = b.y - cue.y;
+                    const proj = ocX * dirX + ocY * dirY;
+                    if (proj <= 0) continue;
+
+                    const perpSq = (ocX * ocX + ocY * ocY) - proj * proj;
+                    const hitR = cue.r + b.r;
+                    if (perpSq <= hitR * hitR) {
+                        const t = proj - Math.sqrt(hitR * hitR - perpSq);
+                        if (t > 0 && t < bestT) {
+                            bestT = t;
+                            hitBall = b;
+                        }
+                    }
+                }
+
+                const ghostX = cue.x + dirX * bestT;
+                const ghostY = cue.y + dirY * bestT;
+
+                ctx.save();
+                ctx.strokeStyle = '#d9f99d';
+                ctx.lineWidth = 2;
+
+                ctx.beginPath();
+                ctx.moveTo(cue.x, cue.y);
+                ctx.lineTo(ghostX, ghostY);
+                ctx.stroke();
+
+                ctx.beginPath();
+                ctx.arc(ghostX, ghostY, cue.r, 0, Math.PI * 2);
+                ctx.stroke();
+
+                if (hitBall) {
+                    const bAngle = Math.atan2(hitBall.y - ghostY, hitBall.x - ghostX);
+                    const bDirX = Math.cos(bAngle);
+                    const bDirY = Math.sin(bAngle);
+
+                    ctx.beginPath();
+                    ctx.moveTo(hitBall.x, hitBall.y);
+                    ctx.lineTo(hitBall.x + bDirX * 140, hitBall.y + bDirY * 140);
+                    ctx.stroke();
+
+                    const dot = dirX * bDirX + dirY * bDirY;
+                    const tanX = dirX - dot * bDirX;
+                    const tanY = dirY - dot * bDirY;
+                    const tanLen = Math.hypot(tanX, tanY);
+                    if (tanLen > 0.05) {
+                        ctx.beginPath();
+                        ctx.moveTo(ghostX, ghostY);
+                        ctx.lineTo(ghostX + (tanX / tanLen) * 85, ghostY + (tanY / tanLen) * 85);
+                        ctx.stroke();
+                    }
+                }
+
+                ctx.restore();
+
+                ctx.strokeStyle = '#fde68a';
+                ctx.lineWidth = 5;
+                ctx.beginPath();
+                ctx.moveTo(cue.x - dirX * 20, cue.y - dirY * 20);
+                ctx.lineTo(this.mousePos.x, this.mousePos.y);
+                ctx.stroke();
+            }
         }
 
         for (let b of this.balls) {
