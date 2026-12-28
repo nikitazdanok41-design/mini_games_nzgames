@@ -1440,3 +1440,16 @@ input:focus, select:focus { border-color: #2563eb; background: #ffffff; }
 .card-battleship::before {
     background: linear-gradient(90deg, #0284c7 0%, #06b6d4 100%);
 }
+
+/* === ВПИСЫВАНИЕ ПОЛЯ БИЛЬЯРДА В ПОЛНОЭКРАННЫЙ РЕЖИМ === */
+#screen-table:fullscreen .game-board canvas,
+#screen-table:-webkit-full-screen .game-board canvas,
+#screen-table.table-expanded .game-board canvas {
+    display: block;
+    width: auto !important;
+    height: auto !important;
+    max-width: 92vw;
+    max-height: calc(100dvh - 76px);
+    margin: 0 auto;
+    object-fit: contain;
+}
