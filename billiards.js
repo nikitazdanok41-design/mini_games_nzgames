@@ -17,7 +17,8 @@ const BilliardsGame = {
     moving: false,
     playerSunk: 0,
     botSunk: 0,
-    msg: '',
+    shotSunkCount: 0,
+    shotCueScratch: false,
 
     start(container) {
         if (this.rafId) {
@@ -28,7 +29,7 @@ const BilliardsGame = {
         const pName = (typeof App !== 'undefined' && App.accountData && App.accountData.displayName) || 'Вы';
 
         container.innerHTML =
-            '<div style="display:flex;flex-direction:column;align-items:center;gap:8px;color:#fff;font-family:system-ui,sans-serif;">' +
+            '<div style="width:100%;margin:0 auto;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:8px;color:#fff;font-family:system-ui,sans-serif;">' +
                 '<div style="width:100%;max-width:576px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;background:rgba(15,23,42,.65);padding:8px 12px;border-radius:10px;font-weight:800;font-size:.86rem;">' +
                     '<span id="bil-p-score">' + pName + ': 0 / ' + this.targetSunk + '</span>' +
                     '<span id="bil-status" style="color:#fde047;">Оттяните от белого шара и отпустите</span>' +
@@ -60,6 +61,8 @@ const BilliardsGame = {
         this.isAiming = false;
         this.playerSunk = 0;
         this.botSunk = 0;
+        this.shotSunkCount = 0;
+        this.shotCueScratch = false;
         this.bindEvents();
         this.updateHud('Оттяните от белого шара и отпустите');
         this.loop();
