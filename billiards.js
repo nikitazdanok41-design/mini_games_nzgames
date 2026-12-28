@@ -1,222 +1,172 @@
 const BilliardsGame = {
+    logicalW: 720,
+    logicalH: 360,
+    viewScale: 0.8,
+    pad: 26,
+    targetSunk: 4,
+
+    box: null,
     canvas: null,
     ctx: null,
-    balls: [],
-    pockets: [],
+    rafId: null,
+    pockets: new Array(),
+    balls: new Array(),
     isAiming: false,
     mousePos: { x: 0, y: 0 },
-    isPlayerTurn: true,
-    playerScore: 0,
-    botScore: 0,
-    targetScore: 4,
-    animId: null,
+    turn: 'player',
     moving: false,
-    scoredThisTurn: false,
+    playerSunk: 0,
+    botSunk: 0,
+    msg: '',
 
     start(container) {
-        cancelAnimationFrame(this.animId);
-        this.playerScore = 0;
-        this.botScore = 0;
-        this.isPlayerTurn = true;
-        this.moving = false;
-        this.scoredThisTurn = false;
+        if (this.rafId) {
+            cancelAnimationFrame(this.rafId);
+            this.rafId = null;
+        }
+        this.box = container;
+        const pName = (typeof App !== 'undefined' && App.accountData && App.accountData.displayName) || 'Вы';
 
-        container.innerHTML = `
-            <div class="billiards-wrapper">
-                <div class="billiards-hud">
-                    <div>${App.accountData.avatar} ${App.accountData.displayName}: <strong id="b-player-score" style="color: #fde047;">0</strong> / ${this.targetScore}</div>
-                    <div class="status-banner" id="b-status" style="margin: 0;">Ваш ход! Зажмите белый шар и оттяните мышь для удара.</div>
-                    <div>🤖 Бот: <strong id="b-bot-score" style="color: #38bdf8;">0</strong> / ${this.targetScore}</div>
-                </div>
-                <canvas id="billiards-canvas" width="760" height="400"></canvas>
-            </div>
-        `;
+        container.innerHTML =
+            '<div style="display:flex;flex-direction:column;align-items:center;gap:8px;color:#fff;font-family:system-ui,sans-serif;">' +
+                '<div style="width:100%;max-width:576px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;background:rgba(15,23,42,.65);padding:8px 12px;border-radius:10px;font-weight:800;font-size:.86rem;">' +
+                    '<span id="bil-p-score">' + pName + ': 0 / ' + this.targetSunk + '</span>' +
+                    '<span id="bil-status" style="color:#fde047;">Оттяните от белого шара и отпустите</span>' +
+                    '<span id="bil-b-score">Бот: 0 / ' + this.targetSunk + '</span>' +
+                '</div>' +
+                '<canvas id="bil-canvas" style="border-radius:10px;box-shadow:0 10px 24px rgba(0,0,0,.45);touch-action:none;max-width:100%;height:auto;"></canvas>' +
+            '</div>';
 
-        this.canvas = document.getElementById('billiards-canvas');
+        this.canvas = document.getElementById('bil-canvas');
+        this.canvas.width = Math.round(this.logicalW * this.viewScale);
+        this.canvas.height = Math.round(this.logicalH * this.viewScale);
         this.ctx = this.canvas.getContext('2d');
 
-        const W = this.canvas.width;
-        const H = this.canvas.height;
-        const pad = 26;
+        const W = this.logicalW;
+        const H = this.logicalH;
+        const p = this.pad;
+        this.pockets = new Array(
+            { x: p, y: p },
+            { x: W / 2, y: p - 2 },
+            { x: W - p, y: p },
+            { x: p, y: H - p },
+            { x: W / 2, y: H - p + 2 },
+            { x: W - p, y: H - p }
+        );
 
-        this.pockets = [
-            { x: pad, y: pad },
-            { x: W / 2, y: pad - 4 },
-            { x: W - pad, y: pad },
-            { x: pad, y: H - pad },
-            { x: W / 2, y: H - pad + 4 },
-            { x: W - pad, y: H - pad }
-        ];
-
-        this.setupBalls();
+        this.resetBalls();
+        this.turn = 'player';
+        this.moving = false;
+        this.isAiming = false;
+        this.playerSunk = 0;
+        this.botSunk = 0;
         this.bindEvents();
+        this.updateHud('Оттяните от белого шара и отпустите');
         this.loop();
     },
 
-    setupBalls() {
-        const W = this.canvas.width;
-        const H = this.canvas.height;
-        const r = 13;
+    resetBalls() {
+        const r = 11;
+        const colors = new Array('#f59e0b', '#2563eb', '#dc2626', '#7c3aed', '#ea580c', '#16a34a', '#be123c', '#0f172a', '#eab308', '#0284c7');
+        const list = new Array({ id: 0, isCue: true, color: '#ffffff', x: 185, y: this.logicalH / 2, vx: 0, vy: 0, r: r, sunk: false });
 
-        this.balls = [
-            { id: 0, x: W * 0.25, y: H / 2, vx: 0, vy: 0, r: r, color: '#ffffff', isCue: true, sunk: false }
-        ];
-
-        const colors = ['#eab308', '#2563eb', '#e11d48', '#8b5cf6', '#f97316', '#10b981', '#0f172a'];
-        const startX = W * 0.68;
-        const startY = H / 2;
-        let idx = 0;
-
-        for (let col = 0; col < 3; col++) {
-            for (let row = 0; row <= col; row++) {
-                if (idx >= 6) break;
-                const bx = startX + col * (r * 1.85);
-                const by = startY - (col * r) + (row * r * 2.05);
-                this.balls.push({
-                    id: idx + 1,
+        const startX = 505;
+        const startY = this.logicalH / 2;
+        let idx = 1;
+        for (let row = 0; row < 4; row++) {
+            for (let col = 0; col <= row; col++) {
+                const bx = startX + row * (r * 1.82);
+                const by = startY + (col - row / 2) * (r * 2.08);
+                list.push({
+                    id: idx,
+                    isCue: false,
+                    color: colors.at((idx - 1) % colors.length),
                     x: bx,
                     y: by,
                     vx: 0,
                     vy: 0,
                     r: r,
-                    color: colors[idx],
-                    isCue: false,
                     sunk: false
                 });
-                idx++;
+                idx += 1;
             }
         }
+        this.balls = list;
+    },
 
-        this.balls.push({
-            id: 7,
-            x: startX + 3 * (r * 1.85),
-            y: startY,
-            vx: 0,
-            vy: 0,
-            r: r,
-            color: colors[6],
-            isCue: false,
-            sunk: false
-        });
+    getPointerPos(e) {
+        const rect = this.canvas.getBoundingClientRect();
+        const pt = e.touches && e.touches.length > 0
+            ? e.touches.item(0)
+            : (e.changedTouches && e.changedTouches.length > 0 ? e.changedTouches.item(0) : e);
+        return {
+            x: (pt.clientX - rect.left) * (this.logicalW / rect.width),
+            y: (pt.clientY - rect.top) * (this.logicalH / rect.height)
+        };
     },
 
     bindEvents() {
-        this.canvas.style.touchAction = 'none'; // Запрещаем прокрутку страницы при прицеливании пальцем
-
-        const getPos = (clientX, clientY) => {
-            const rect = this.canvas.getBoundingClientRect();
-            const scaleX = this.canvas.width / rect.width;
-            const scaleY = this.canvas.height / rect.height;
-            return {
-                x: (clientX - rect.left) * scaleX,
-                y: (clientY - rect.top) * scaleY
-            };
-        };
-
-        const startAim = (clientX, clientY) => {
-            if (!this.isPlayerTurn || this.moving) return;
-            const pos = getPos(clientX, clientY);
-            const cue = this.balls[0];
-            // Увеличиваем радиус захвата до 3.5x, чтобы было удобно попадать пальцем
-            if (Math.hypot(pos.x - cue.x, pos.y - cue.y) <= cue.r * 3.5) {
+        const onDown = (e) => {
+            if (this.turn !== 'player' || this.moving) return;
+            const pos = this.getPointerPos(e);
+            const cue = this.balls.at(0);
+            if (Math.hypot(pos.x - cue.x, pos.y - cue.y) <= 46) {
+                e.preventDefault();
                 this.isAiming = true;
                 this.mousePos = pos;
             }
         };
-
-        const moveAim = (clientX, clientY) => {
+        const onMove = (e) => {
             if (!this.isAiming) return;
-            this.mousePos = getPos(clientX, clientY);
+            e.preventDefault();
+            this.mousePos = this.getPointerPos(e);
         };
-
-        const releaseShot = () => {
+        const onUp = () => {
             if (!this.isAiming) return;
             this.isAiming = false;
-            const cue = this.balls[0];
+            const cue = this.balls.at(0);
             const dx = cue.x - this.mousePos.x;
             const dy = cue.y - this.mousePos.y;
             const dist = Math.hypot(dx, dy);
-
-            if (dist > 8) {
-                const power = Math.min(dist * 0.14, 18);
-                const angle = Math.atan2(dy, dx);
-                cue.vx = Math.cos(angle) * power;
-                cue.vy = Math.sin(angle) * power;
-                this.moving = true;
-                this.scoredThisTurn = false;
-                const st = document.getElementById('b-status');
-                if (st) st.innerText = 'Удар выполнен...';
-            }
+            if (dist < 6) return;
+            const power = Math.min(18, dist * 0.14);
+            const angle = Math.atan2(dy, dx);
+            cue.vx = Math.cos(angle) * power;
+            cue.vy = Math.sin(angle) * power;
+            this.moving = true;
+            this.shotSunkCount = 0;
+            this.shotCueScratch = false;
         };
 
-        // События мыши (ПК)
-        this.canvas.onmousedown = (e) => startAim(e.clientX, e.clientY);
-        window.onmousemove = (e) => moveAim(e.clientX, e.clientY);
-        window.onmouseup = () => releaseShot();
-
-        // События касания пальцем (Смартфоны и планшеты)
-        this.canvas.ontouchstart = (e) => {
-            e.preventDefault();
-            const touch = e.touches[0];
-            startAim(touch.clientX, touch.clientY);
-        };
-        this.canvas.ontouchmove = (e) => {
-            e.preventDefault();
-            const touch = e.touches[0];
-            moveAim(touch.clientX, touch.clientY);
-        };
-        this.canvas.ontouchend = (e) => {
-            e.preventDefault();
-            releaseShot();
-        };
+        this.canvas.addEventListener('mousedown', onDown);
+        window.addEventListener('mousemove', onMove);
+        window.addEventListener('mouseup', onUp);
+        this.canvas.addEventListener('touchstart', onDown, { passive: false });
+        window.addEventListener('touchmove', onMove, { passive: false });
+        window.addEventListener('touchend', onUp);
     },
 
-    botShoot() {
-        const cue = this.balls[0];
-        const targets = this.balls.filter(b => !b.isCue && !b.sunk);
-        if (targets.length === 0) return;
-
-        const target = targets[Math.floor(Math.random() * targets.length)];
-        let bestPocket = this.pockets[0];
-        let minDist = Infinity;
-
-        this.pockets.forEach(p => {
-            const d = Math.hypot(p.x - target.x, p.y - target.y);
-            if (d < minDist) {
-                minDist = d;
-                bestPocket = p;
-            }
-        });
-
-        const angleToPocket = Math.atan2(bestPocket.y - target.y, bestPocket.x - target.x);
-        const aimX = target.x - Math.cos(angleToPocket) * (target.r * 1.9);
-        const aimY = target.y - Math.sin(angleToPocket) * (target.r * 1.9);
-
-        const spread = (Math.random() - 0.5) * 0.14;
-        const shotAngle = Math.atan2(aimY - cue.y, aimX - cue.x) + spread;
-        const power = 11 + Math.random() * 4;
-
-        cue.vx = Math.cos(shotAngle) * power;
-        cue.vy = Math.sin(shotAngle) * power;
-        this.moving = true;
-        this.scoredThisTurn = false;
-        const st = document.getElementById('b-status');
-        if (st) st.innerText = '🤖 Бот нанёс удар...';
+    updateHud(text) {
+        const pName = (typeof App !== 'undefined' && App.accountData && App.accountData.displayName) || 'Вы';
+        const pEl = document.getElementById('bil-p-score');
+        const bEl = document.getElementById('bil-b-score');
+        const sEl = document.getElementById('bil-status');
+        if (pEl) pEl.innerText = pName + ': ' + this.playerSunk + ' / ' + this.targetSunk;
+        if (bEl) bEl.innerText = 'Бот: ' + this.botSunk + ' / ' + this.targetSunk;
+        if (sEl && text !== undefined) sEl.innerText = text;
     },
-
     updatePhysics() {
-        const W = this.canvas.width;
-        const H = this.canvas.height;
-        const pad = 26;
+        const W = this.logicalW;
+        const H = this.logicalH;
+        const p = this.pad;
         let anyMoving = false;
 
-        for (let b of this.balls) {
+        for (const b of this.balls) {
             if (b.sunk) continue;
             b.x += b.vx;
             b.y += b.vy;
             b.vx *= 0.985;
             b.vy *= 0.985;
-
             if (Math.hypot(b.vx, b.vy) < 0.08) {
                 b.vx = 0;
                 b.vy = 0;
@@ -224,107 +174,117 @@ const BilliardsGame = {
                 anyMoving = true;
             }
 
-            if (b.x - b.r < pad) { b.x = pad + b.r; b.vx *= -0.85; }
-            if (b.x + b.r > W - pad) { b.x = W - pad - b.r; b.vx *= -0.85; }
-            if (b.y - b.r < pad) { b.y = pad + b.r; b.vy *= -0.85; }
-            if (b.y + b.r > H - pad) { b.y = H - pad - b.r; b.vy *= -0.85; }
+            if (b.x - b.r < p) { b.x = p + b.r; b.vx = Math.abs(b.vx) * 0.9; }
+            if (b.x + b.r > W - p) { b.x = W - p - b.r; b.vx = -Math.abs(b.vx) * 0.9; }
+            if (b.y - b.r < p) { b.y = p + b.r; b.vy = Math.abs(b.vy) * 0.9; }
+            if (b.y + b.r > H - p) { b.y = H - p - b.r; b.vy = -Math.abs(b.vy) * 0.9; }
 
-            for (let p of this.pockets) {
-                if (Math.hypot(b.x - p.x, b.y - p.y) < 22) {
+            for (const pk of this.pockets) {
+                if (Math.hypot(b.x - pk.x, b.y - pk.y) < 19) {
+                    b.vx = 0;
+                    b.vy = 0;
                     if (b.isCue) {
-                        b.x = W * 0.25;
+                        this.shotCueScratch = true;
+                        b.x = 185;
                         b.y = H / 2;
-                        b.vx = 0;
-                        b.vy = 0;
-                        this.scoredThisTurn = false;
                     } else {
                         b.sunk = true;
-                        b.vx = 0;
-                        b.vy = 0;
-                        this.scoredThisTurn = true;
-                        if (this.isPlayerTurn) {
-                            this.playerScore++;
-                            const ps = document.getElementById('b-player-score');
-                            if (ps) ps.innerText = this.playerScore;
-                        } else {
-                            this.botScore++;
-                            const bs = document.getElementById('b-bot-score');
-                            if (bs) bs.innerText = this.botScore;
-                        }
+                        this.shotSunkCount = (this.shotSunkCount || 0) + 1;
+                        if (this.turn === 'player') this.playerSunk += 1;
+                        else this.botSunk += 1;
                     }
                 }
             }
         }
 
         for (let i = 0; i < this.balls.length; i++) {
+            const a = this.balls.at(i);
+            if (a.sunk) continue;
             for (let j = i + 1; j < this.balls.length; j++) {
-                const b1 = this.balls[i];
-                const b2 = this.balls[j];
-                if (b1.sunk || b2.sunk) continue;
-
-                const dx = b2.x - b1.x;
-                const dy = b2.y - b1.y;
+                const b = this.balls.at(j);
+                if (b.sunk) continue;
+                const dx = b.x - a.x;
+                const dy = b.y - a.y;
                 const dist = Math.hypot(dx, dy);
-
-                if (dist < b1.r + b2.r && dist > 0) {
+                const minDist = a.r + b.r;
+                if (dist > 0 && dist < minDist) {
                     const nx = dx / dist;
                     const ny = dy / dist;
-                    const overlap = (b1.r + b2.r - dist) / 2;
+                    const overlap = (minDist - dist) / 2;
+                    a.x -= nx * overlap;
+                    a.y -= ny * overlap;
+                    b.x += nx * overlap;
+                    b.y += ny * overlap;
 
-                    b1.x -= nx * overlap;
-                    b1.y -= ny * overlap;
-                    b2.x += nx * overlap;
-                    b2.y += ny * overlap;
-
-                    const kx = b1.vx - b2.vx;
-                    const ky = b1.vy - b2.vy;
-                    const p = nx * kx + ny * ky;
-
-                    b1.vx -= p * nx;
-                    b1.vy -= p * ny;
-                    b2.vx += p * nx;
-                    b2.vy += p * ny;
+                    const dvx = a.vx - b.vx;
+                    const dvy = a.vy - b.vy;
+                    const dot = dvx * nx + dvy * ny;
+                    if (dot > 0) {
+                        a.vx -= dot * nx * 0.96;
+                        a.vy -= dot * ny * 0.96;
+                        b.vx += dot * nx * 0.96;
+                        b.vy += dot * ny * 0.96;
+                    }
                 }
             }
         }
 
         if (this.moving && !anyMoving) {
             this.moving = false;
-
-            if (this.playerScore >= this.targetScore) {
-                cancelAnimationFrame(this.animId);
-                return App.finishGame('win');
-            }
-            if (this.botScore >= this.targetScore) {
-                cancelAnimationFrame(this.animId);
-                return App.finishGame('lose');
-            }
-
-            const st = document.getElementById('b-status');
-            if (this.scoredThisTurn) {
-                if (this.isPlayerTurn) {
-                    if (st) st.innerText = 'Отличный удар! Шар в лузе — ваш ход продолжается.';
-                } else {
-                    if (st) st.innerText = 'Бот забил шар и бьёт снова...';
-                    setTimeout(() => this.botShoot(), 900);
-                }
-            } else {
-                this.isPlayerTurn = !this.isPlayerTurn;
-                if (this.isPlayerTurn) {
-                    if (st) st.innerText = 'Ваш ход! Зажмите белый шар и оттяните мышь.';
-                } else {
-                    if (st) st.innerText = 'Ход переходит к боту...';
-                    setTimeout(() => this.botShoot(), 900);
-                }
-            }
+            this.onTurnStopped();
         }
+    },
+
+    onTurnStopped() {
+        if (this.playerSunk >= this.targetSunk) {
+            cancelAnimationFrame(this.rafId);
+            this.rafId = null;
+            App.finishGame('win');
+            return;
+        }
+        if (this.botSunk >= this.targetSunk) {
+            cancelAnimationFrame(this.rafId);
+            this.rafId = null;
+            App.finishGame('lose');
+            return;
+        }
+
+        const keepTurn = this.shotSunkCount > 0 && !this.shotCueScratch;
+        if (!keepTurn) {
+            this.turn = this.turn === 'player' ? 'bot' : 'player';
+        }
+
+        if (this.turn === 'player') {
+            this.updateHud(keepTurn ? 'Шар в лузе! Бейте ещё раз.' : 'Ваш ход! Оттяните от белого шара.');
+        } else {
+            this.updateHud('Ход бота...');
+            setTimeout(() => this.botShot(), 600);
+        }
+    },
+
+    botShot() {
+        if (!document.getElementById('bil-canvas') || this.turn !== 'bot' || this.moving) return;
+        const cue = this.balls.at(0);
+        const target = this.balls.find(b => !b.isCue && !b.sunk);
+        if (!target) return;
+        const spread = (Math.random() - 0.5) * 0.08;
+        const angle = Math.atan2(target.y - cue.y, target.x - cue.x) + spread;
+        const power = 11 + Math.random() * 4;
+        cue.vx = Math.cos(angle) * power;
+        cue.vy = Math.sin(angle) * power;
+        this.moving = true;
+        this.shotSunkCount = 0;
+        this.shotCueScratch = false;
     },
 
     draw() {
         const ctx = this.ctx;
-        const W = this.canvas.width;
-        const H = this.canvas.height;
-        const pad = 26;
+        const W = this.logicalW;
+        const H = this.logicalH;
+        const pad = this.pad;
+
+        ctx.save();
+        ctx.scale(this.viewScale, this.viewScale);
 
         ctx.fillStyle = '#5c2d16';
         ctx.fillRect(0, 0, W, H);
@@ -339,7 +299,7 @@ const BilliardsGame = {
         ctx.lineTo(W * 0.25, H - pad);
         ctx.stroke();
 
-        for (let p of this.pockets) {
+        for (const p of this.pockets) {
             ctx.beginPath();
             ctx.arc(p.x, p.y, 20, 0, Math.PI * 2);
             ctx.fillStyle = '#090d16';
@@ -350,7 +310,7 @@ const BilliardsGame = {
         }
 
         if (this.isAiming) {
-            const cue = this.balls[0];
+            const cue = this.balls.at(0);
             const dx = cue.x - this.mousePos.x;
             const dy = cue.y - this.mousePos.y;
             const pullDist = Math.hypot(dx, dy);
@@ -367,14 +327,12 @@ const BilliardsGame = {
                 if (dirY > 1e-6) bestT = Math.min(bestT, (H - pad - cue.r - cue.y) / dirY);
 
                 let hitBall = null;
-
-                for (let b of this.balls) {
+                for (const b of this.balls) {
                     if (b.isCue || b.sunk) continue;
                     const ocX = b.x - cue.x;
                     const ocY = b.y - cue.y;
                     const proj = ocX * dirX + ocY * dirY;
                     if (proj <= 0) continue;
-
                     const perpSq = (ocX * ocX + ocY * ocY) - proj * proj;
                     const hitR = cue.r + b.r;
                     if (perpSq <= hitR * hitR) {
@@ -423,7 +381,6 @@ const BilliardsGame = {
                         ctx.stroke();
                     }
                 }
-
                 ctx.restore();
 
                 ctx.strokeStyle = '#fde68a';
@@ -435,7 +392,7 @@ const BilliardsGame = {
             }
         }
 
-        for (let b of this.balls) {
+        for (const b of this.balls) {
             if (b.sunk) continue;
             ctx.beginPath();
             ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
@@ -455,12 +412,14 @@ const BilliardsGame = {
                 ctx.fillText(b.id, b.x, b.y);
             }
         }
+
+        ctx.restore();
     },
 
     loop() {
-        if (!document.getElementById('billiards-canvas')) return;
+        if (!document.getElementById('bil-canvas')) return;
         this.updatePhysics();
         this.draw();
-        this.animId = requestAnimationFrame(() => this.loop());
+        this.rafId = requestAnimationFrame(() => this.loop());
     }
 };
