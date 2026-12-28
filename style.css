@@ -1376,33 +1376,67 @@ input:focus, select:focus { border-color: #2563eb; background: #ffffff; }
 #screen-table.table-expanded {
     position: fixed;
     inset: 0;
-    z-index: 900;
+    z-index: 950;
     max-width: none;
     width: 100vw;
     height: 100dvh;
     margin: 0;
-    padding: 10px;
-    background: var(--bg-main);
+    padding: 0;
+    background: #14532d;
     display: flex;
     flex-direction: column;
-    overflow-y: auto;
+    overflow: hidden;
 }
 
 #screen-table:fullscreen .table-topbar,
 #screen-table:-webkit-full-screen .table-topbar,
 #screen-table.table-expanded .table-topbar {
-    margin-bottom: 10px;
-    padding: 10px 14px;
+    position: fixed;
+    top: max(8px, env(safe-area-inset-top));
+    right: max(8px, env(safe-area-inset-right));
+    z-index: 960;
+    margin: 0;
+    padding: 0;
+    background: transparent;
+    border: none;
+    box-shadow: none;
+    width: auto;
+}
+
+#screen-table:fullscreen .table-topbar > div:first-child,
+#screen-table:-webkit-full-screen .table-topbar > div:first-child,
+#screen-table.table-expanded .table-topbar > div:first-child,
+#screen-table:fullscreen .table-topbar > div:last-child > :not(#fullscreen-btn),
+#screen-table:-webkit-full-screen .table-topbar > div:last-child > :not(#fullscreen-btn),
+#screen-table.table-expanded .table-topbar > div:last-child > :not(#fullscreen-btn) {
+    display: none !important;
+}
+
+#screen-table:fullscreen #fullscreen-btn,
+#screen-table:-webkit-full-screen #fullscreen-btn,
+#screen-table.table-expanded #fullscreen-btn {
+    background: rgba(15, 23, 42, 0.82);
+    color: #ffffff;
+    border: 1px solid rgba(255, 255, 255, 0.32);
+    padding: 6px 12px;
+    font-size: 0.82rem;
+    border-radius: 999px;
 }
 
 #screen-table:fullscreen .game-board,
 #screen-table:-webkit-full-screen .game-board,
 #screen-table.table-expanded .game-board {
     flex: 1;
-    min-height: 0;
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    margin: 0;
+    border: none;
+    border-radius: 0;
+    padding: 10px max(12px, env(safe-area-inset-right)) 10px max(12px, env(safe-area-inset-left));
+    overflow: auto;
 }
 
 .card-battleship::before {
     background: linear-gradient(90deg, #0284c7 0%, #06b6d4 100%);
 }
-
