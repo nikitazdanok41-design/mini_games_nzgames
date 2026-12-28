@@ -4,11 +4,10 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>NZGames — Настольные и карточные мини-игры</title>
-    <link rel="icon" type="image/svg+xml" href="favicon.svg" />
-    <link rel="stylesheet" href="style.css" />
+    <link rel="icon" type="image/svg+xml" href="favicon.svg?v=2" />
     <link rel="manifest" href="manifest.webmanifest" />
     <meta name="theme-color" content="#2563eb" />
-
+    <link rel="stylesheet" href="style.css" />
 </head>
 <body>
     <section id="screen-auth" class="auth-wrapper active">
@@ -76,7 +75,7 @@
             </section>
 
             <div class="section-title-row">
-                <h2>Игровой зал (7 игр)</h2>
+                <h2>Игровой зал (8 игр)</h2>
                 <span class="subtitle">Нажмите «Играть», чтобы выбрать стол или соперника</span>
             </div>
 
@@ -120,7 +119,6 @@
                     </div>
                     <button type="button" onclick="App.openLobby('thousand', 'Тысяча (1000)')">Играть</button>
                 </article>
-
                 <article class="game-card card-billiards">
                     <div>
                         <span class="game-tag">Физика • 6 луз</span>
@@ -143,12 +141,22 @@
 
                 <article class="game-card card-erudite">
                     <div>
-                        <span class="game-tag">Слова • Очки за буквы</span>
+                        <span class="game-tag">Слова • 15×15</span>
                         <div class="game-icon">🔤</div>
                         <h3>Эрудит</h3>
-                        <p>Составляйте слова из случайных букв, получайте бонусы за длину и наберите 60 очков.</p>
+                        <p>Составляйте слова на поле 15×15, используйте бонусные клетки и наберите 60 очков.</p>
                     </div>
                     <button type="button" onclick="App.openLobby('erudite', 'Эрудит')">Играть</button>
+                </article>
+
+                <article class="game-card card-battleship">
+                    <div>
+                        <span class="game-tag">Флот • 10×10</span>
+                        <div class="game-icon">🚢</div>
+                        <h3>Морской Бой</h3>
+                        <p>Потопите все 10 кораблей соперника быстрее бота на классическом поле 10×10.</p>
+                    </div>
+                    <button type="button" onclick="App.openLobby('battleship', 'Морской Бой')">Играть</button>
                 </article>
             </div>
         </main>
@@ -175,13 +183,13 @@
                 </div>
                 <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap;">
                     <span><span id="table-bot-name">👑 Бот-Мастер</span>: <strong id="table-bot-balance">3000</strong> 🪙</span>
+                    <button id="fullscreen-btn" type="button" class="secondary" onclick="App.toggleFullscreen()">⛶ На весь экран</button>
                     <button type="button" class="secondary" onclick="App.leaveTable()">Покинуть стол</button>
                 </div>
             </div>
             <div id="game-container" class="game-board"></div>
         </section>
     </div>
-
     <div id="profile-modal" class="modal-overlay" onclick="if (event.target === this) App.closeProfile()">
         <div class="modal-card" style="max-height: 88vh; display: flex; flex-direction: column;">
             <div class="modal-header">
@@ -194,7 +202,7 @@
                     <div id="profile-avatar" class="profile-big-avatar">😎</div>
                     <div>
                         <h3 id="profile-username">Игрок</h3>
-                        <div id="profile-stats" class="subtitle">Выполнено достижений: 0 из 5</div>
+                        <div id="profile-stats" class="subtitle">Выполнено достижений: 0 из 26</div>
                     </div>
                 </div>
 
@@ -207,7 +215,7 @@
         </div>
     </div>
 
-    <div id="create-table-modal" class="modal-overlay">
+    <div id="create-table-modal" class="modal-overlay" onclick="if (event.target === this) App.closeCreateModal()">
         <div class="modal-card">
             <div class="modal-header">
                 <h3>Создание нового стола</h3>
@@ -251,7 +259,7 @@
         </div>
     </div>
 
-    <div id="settings-modal" class="modal-overlay">
+    <div id="settings-modal" class="modal-overlay" onclick="if (event.target === this) App.closeSettingsModal()">
         <div class="modal-card">
             <div class="modal-header">
                 <h3>Настройки</h3>
@@ -282,25 +290,6 @@
         </div>
     </div>
 
-    <div id="result-modal" class="modal-overlay" onclick="if (event.target === this) App.closeResultModal()">
-        <div class="modal-card result-modal-card">
-            <div class="modal-body result-modal-body">
-                <div id="result-icon" class="result-badge win">🎉</div>
-                <h3 id="result-title" class="result-title">Победа!</h3>
-                <p id="result-subtitle" class="subtitle"></p>
-
-                <div id="result-amount-box" class="result-amount win">+0 🪙</div>
-                <div id="result-extra" class="result-extra"></div>
-            </div>
-
-            <div class="modal-footer result-modal-footer">
-                <button type="button" class="secondary" onclick="App.closeResultModal()">К столам</button>
-                <button id="result-rematch-btn" type="button" onclick="App.rematchLastTable()">Сыграть ещё</button>
-            </div>
-        </div>
-    </div>
-
-
     <script src="durak.js"></script>
     <script src="uno.js"></script>
     <script src="loto.js"></script>
@@ -308,6 +297,7 @@
     <script src="billiards.js"></script>
     <script src="checkers.js"></script>
     <script src="erudite.js"></script>
+    <script src="battleship.js"></script>
     <script src="app.js"></script>
     <script src="bonus.js"></script>
 </body>
