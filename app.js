@@ -4,7 +4,7 @@ const App = {
         { id: 'first_game', title: 'Первый стол', desc: 'Сесть за любой игровой стол против бота', reward: 300, check: (a) => (a.gamesPlayed || 0) >= 1 },
         { id: 'first_win', title: 'Первая победа', desc: 'Обыграть бота и забрать банк стола', reward: 500, check: (a) => (a.wins || 0) >= 1 },
         { id: 'three_types', title: 'Разносторонний игрок', desc: 'Сыграть в 3 разные игры из зала', reward: 800, check: (a) => (a.playedGameIds || []).length >= 3 },
-        { id: 'all_games', title: 'Полный зал', desc: 'Попробовать все 7 игр портала NZGames', reward: 1200, check: (a) => (a.playedGameIds || []).length >= 7 },
+        { id: 'all_games', title: 'Полный зал', desc: 'Попробовать все 8 игр портала NZGames', reward: 1200, check: (a) => (a.playedGameIds || []).length >= 8 },
         { id: 'five_wins', title: 'Мастер столов', desc: 'Одержать 5 побед против ботов', reward: 1500, check: (a) => (a.wins || 0) >= 5 },
         { id: 'streak_3', title: 'Хет-трик', desc: 'Выиграть 3 партии подряд без поражений', reward: 900, check: (a) => (a.winStreak || 0) >= 3 },
         { id: 'rich_10k', title: 'Крупный банк', desc: 'Накопить 10 000 🪙 на балансе', reward: 1000, check: (a) => (a.balance || 0) >= 10000 },
@@ -649,28 +649,38 @@ const App = {
         return Boolean(fsEl || (table && table.classList.contains('table-expanded')));
     },
 
-    updateFullscreenBtn() {
+        updateFullscreenBtn() {
         const btn = document.getElementById('fullscreen-btn');
         if (!btn) return;
-        btn.innerText = this.isTableFullscreen() ? '🗗 Свернуть' : '⛶ На весь экран';
+        btn.innerText = this.isTableFullscreen() ? '✕ Выйти' : '⛶ На весь экран';
+    },
+
+    async lockLandscape() {
+        const isTouchOrNarrow = window.matchMedia('(pointer: coarse)').matches || window.innerWidth <= 900;
+        if (!isTouchOrNarrow) return;
+        if (screen.orientation && typeof screen.orientation.lock === 'function') {
+            try {
+                await screen.orientation.lock('landscape');
+            } catch {
+                // Браузер (например, Safari на iOS) не разрешает программный поворот
+            }
+        }
+    },
+
+    unlockOrientation() {
+        if (screen.orientation && typeof screen.orientation.unlock === 'function') {
+            try {
+                screen.orientation.unlock();
+            } catch {}
+        }
     },
 
     async toggleFullscreen() {
         const table = document.getElementById('screen-table');
         if (!table) return;
 
-        const fsEl = document.fullscreenElement || document.webkitFullscreenElement;
-        if (fsEl) {
-            if (document.exitFullscreen) await document.exitFullscreen().catch(() => {});
-            else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
-            table.classList.remove('table-expanded');
-            this.updateFullscreenBtn();
-            return;
-        }
-
-        if (table.classList.contains('table-expanded')) {
-            table.classList.remove('table-expanded');
-            this.updateFullscreenBtn();
+        if (this.isTableFullscreen()) {
+            await this.exitTableFullscreen();
             return;
         }
 
@@ -684,19 +694,25 @@ const App = {
         } else {
             table.classList.add('table-expanded');
         }
+
+        table.classList.add('table-expanded');
+        await this.lockLandscape();
         this.updateFullscreenBtn();
     },
 
-    exitTableFullscreen() {
+    async exitTableFullscreen() {
         const table = document.getElementById('screen-table');
         if (table) table.classList.remove('table-expanded');
+        this.unlockOrientation();
+
         const fsEl = document.fullscreenElement || document.webkitFullscreenElement;
         if (fsEl) {
-            if (document.exitFullscreen) document.exitFullscreen().catch(() => {});
+            if (document.exitFullscreen) await document.exitFullscreen().catch(() => {});
             else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
         }
         this.updateFullscreenBtn();
     },
+
 
 
     leaveTable() {
