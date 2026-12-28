@@ -69,7 +69,7 @@ const BilliardsGame = {
     },
 
     resetBalls() {
-        const r = 11;
+        const r = 14;
         const colors = new Array('#f59e0b', '#2563eb', '#dc2626', '#7c3aed', '#ea580c', '#16a34a', '#be123c', '#0f172a', '#eab308', '#0284c7');
         const list = new Array({ id: 0, isCue: true, color: '#ffffff', x: 185, y: this.logicalH / 2, vx: 0, vy: 0, r: r, sunk: false });
 
@@ -183,7 +183,7 @@ const BilliardsGame = {
             if (b.y + b.r > H - p) { b.y = H - p - b.r; b.vy = -Math.abs(b.vy) * 0.9; }
 
             for (const pk of this.pockets) {
-                if (Math.hypot(b.x - pk.x, b.y - pk.y) < 19) {
+                if (Math.hypot(b.x - pk.x, b.y - pk.y) < 21) {
                     b.vx = 0;
                     b.vy = 0;
                     if (b.isCue) {
@@ -409,7 +409,7 @@ const BilliardsGame = {
 
             if (!b.isCue) {
                 ctx.fillStyle = '#ffffff';
-                ctx.font = 'bold 10px sans-serif';
+                ctx.font = 'bold 12px sans-serif';
                 ctx.textAlign = 'center';
                 ctx.textBaseline = 'middle';
                 ctx.fillText(b.id, b.x, b.y);
@@ -426,3 +426,4 @@ const BilliardsGame = {
         this.rafId = requestAnimationFrame(() => this.loop());
     }
 };
+
