@@ -3,7 +3,21 @@ const UnoGame = {
     values: ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9', '+2', '🚫'],
     deck: [], discardTop: null, playerHand: [], botHand: [], isPlayerTurn: true,
 
+    addStyles() {
+        if (document.getElementById('uno-hint-styles')) return;
+        const style = document.createElement('style');
+        style.id = 'uno-hint-styles';
+        style.textContent = [
+            '.uno-card.uno-can-play { outline: 3px solid #fde047; outline-offset: 1px; box-shadow: 0 0 14px rgba(253, 224, 71, 0.8); transform: translateY(-6px); transition: transform 0.14s, box-shadow 0.14s; }',
+            '.uno-card.uno-can-play:hover { transform: translateY(-11px); }',
+            '.uno-card.uno-blocked { opacity: 0.38; filter: grayscale(0.4); cursor: not-allowed; }',
+            '#u-draw-btn.uno-draw-hint { outline: 3px solid #fde047; box-shadow: 0 0 14px rgba(253, 224, 71, 0.75); }'
+        ].join('\n');
+        document.head.appendChild(style);
+    },
+
     start(container) {
+        this.addStyles();
         container.innerHTML = `
             <div class="bot-area">
                 <div>🤖 Компьютер (<span id="u-bot-count">7</span> карт)</div>
@@ -11,7 +25,7 @@ const UnoGame = {
             </div>
             <div class="status-banner" id="u-status">Ваш ход! Скиньте карту в цвет или номинал.</div>
             <div class="table-center" style="justify-content: center; gap: 30px;">
-                <button onclick="UnoGame.drawCard()">Взять из колоды</button>
+                <button id="u-draw-btn" type="button" onclick="UnoGame.drawCard()">Взять из колоды</button>
                 <div id="u-discard"></div>
             </div>
             <div class="player-area">
@@ -117,12 +131,25 @@ const UnoGame = {
 
         const plDiv = document.getElementById('u-player-hand');
         plDiv.innerHTML = '';
+        let hasPlayable = false;
+
         this.playerHand.forEach((c, i) => {
+            const ok = this.isPlayerTurn && this.canPlay(c);
+            if (ok) hasPlayable = true;
+
             const el = document.createElement('div');
-            el.className = `card uno-card uno-${c.color} playable`;
+            el.className = `card uno-card uno-${c.color} ${ok ? 'playable uno-can-play' : 'uno-blocked'}`;
             el.innerText = c.val;
-            el.onclick = () => this.playCard(i);
+            el.onclick = () => {
+                if (!ok) return;
+                this.playCard(i);
+            };
             plDiv.appendChild(el);
         });
+
+        const drawBtn = document.getElementById('u-draw-btn');
+        if (drawBtn) {
+            drawBtn.classList.toggle('uno-draw-hint', Boolean(this.isPlayerTurn && !hasPlayable));
+        }
     }
 };
