@@ -1369,3 +1369,40 @@ input:focus, select:focus { border-color: #2563eb; background: #ffffff; }
 .result-modal-footer button {
     flex: 1;
 }
+
+/* === РЕЖИМ НА ВЕСЬ ЭКРАН ЗА СТОЛОМ === */
+#screen-table:fullscreen,
+#screen-table:-webkit-full-screen,
+#screen-table.table-expanded {
+    position: fixed;
+    inset: 0;
+    z-index: 900;
+    max-width: none;
+    width: 100vw;
+    height: 100dvh;
+    margin: 0;
+    padding: 10px;
+    background: var(--bg-main);
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
+}
+
+#screen-table:fullscreen .table-topbar,
+#screen-table:-webkit-full-screen .table-topbar,
+#screen-table.table-expanded .table-topbar {
+    margin-bottom: 10px;
+    padding: 10px 14px;
+}
+
+#screen-table:fullscreen .game-board,
+#screen-table:-webkit-full-screen .game-board,
+#screen-table.table-expanded .game-board {
+    flex: 1;
+    min-height: 0;
+}
+
+.card-battleship::before {
+    background: linear-gradient(90deg, #0284c7 0%, #06b6d4 100%);
+}
+
