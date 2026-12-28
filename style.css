@@ -1453,3 +1453,16 @@ input:focus, select:focus { border-color: #2563eb; background: #ffffff; }
     margin: 0 auto;
     object-fit: contain;
 }
+
+/* === ПРИЖАТИЕ БИЛЬЯРДА К ВЕРХНЕМУ КРАЮ ЗЕЛЁНОГО ПОЛЯ === */
+.game-board:has(#bil-canvas) {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
+    align-items: center;
+    padding-top: 10px;
+}
+
+.game-board:has(#bil-canvas) > div {
+    margin-top: 0;
+}
