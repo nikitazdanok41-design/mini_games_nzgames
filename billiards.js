@@ -2,6 +2,7 @@ const BilliardsGame = {
     logicalW: 720,
     logicalH: 360,
     viewScale: 0.8,
+    dpr: 1,
     pad: 26,
     targetSunk: 4,
 
@@ -39,8 +40,13 @@ const BilliardsGame = {
             '</div>';
 
         this.canvas = document.getElementById('bil-canvas');
-        this.canvas.width = Math.round(this.logicalW * this.viewScale);
-        this.canvas.height = Math.round(this.logicalH * this.viewScale);
+        this.dpr = Math.min(window.devicePixelRatio || 1, 3);
+        const cssW = Math.round(this.logicalW * this.viewScale);
+        const cssH = Math.round(this.logicalH * this.viewScale);
+        this.canvas.width = Math.round(cssW * this.dpr);
+        this.canvas.height = Math.round(cssH * this.dpr);
+        this.canvas.style.width = cssW + 'px';
+        this.canvas.style.height = 'auto';
         this.ctx = this.canvas.getContext('2d');
 
         const W = this.logicalW;
@@ -285,15 +291,39 @@ const BilliardsGame = {
         const W = this.logicalW;
         const H = this.logicalH;
         const pad = this.pad;
+        const dpr = this.dpr || 1;
 
         ctx.save();
-        ctx.scale(this.viewScale, this.viewScale);
+        ctx.setTransform(this.viewScale * dpr, 0, 0, this.viewScale * dpr, 0, 0);
 
-        ctx.fillStyle = '#5c2d16';
+        const woodGrad = ctx.createLinearGradient(0, 0, 0, H);
+        woodGrad.addColorStop(0, '#7c3f1d');
+        woodGrad.addColorStop(0.5, '#5c2d16');
+        woodGrad.addColorStop(1, '#3d1c0c');
+        ctx.fillStyle = woodGrad;
         ctx.fillRect(0, 0, W, H);
 
-        ctx.fillStyle = '#15803d';
+        ctx.fillStyle = '#fde68a';
+        const markX = new Array(0.25, 0.75);
+        const markY = new Array(pad * 0.5, H - pad * 0.5);
+        for (const dx of markX) {
+            for (const dy of markY) {
+                ctx.beginPath();
+                ctx.arc(W * dx, dy, 2.5, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        }
+
+        const feltGrad = ctx.createRadialGradient(W * 0.5, H * 0.5, 30, W * 0.5, H * 0.5, W * 0.58);
+        feltGrad.addColorStop(0, '#1ea853');
+        feltGrad.addColorStop(0.75, '#15803d');
+        feltGrad.addColorStop(1, '#0f5c2b');
+        ctx.fillStyle = feltGrad;
         ctx.fillRect(pad, pad, W - pad * 2, H - pad * 2);
+
+        ctx.strokeStyle = 'rgba(0, 0, 0, 0.35)';
+        ctx.lineWidth = 4;
+        ctx.strokeRect(pad + 2, pad + 2, W - pad * 2 - 4, H - pad * 2 - 4);
 
         ctx.strokeStyle = 'rgba(255,255,255,0.18)';
         ctx.lineWidth = 2;
@@ -397,22 +427,38 @@ const BilliardsGame = {
 
         for (const b of this.balls) {
             if (b.sunk) continue;
+
+            ctx.beginPath();
+            ctx.arc(b.x + 2.5, b.y + 3.5, b.r * 0.96, 0, Math.PI * 2);
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.32)';
+            ctx.fill();
+
             ctx.beginPath();
             ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
             ctx.fillStyle = b.color;
             ctx.fill();
 
-            ctx.beginPath();
-            ctx.arc(b.x - b.r * 0.3, b.y - b.r * 0.3, b.r * 0.28, 0, Math.PI * 2);
-            ctx.fillStyle = 'rgba(255,255,255,0.45)';
+            const shade = ctx.createRadialGradient(
+                b.x - b.r * 0.35, b.y - b.r * 0.35, b.r * 0.1,
+                b.x, b.y, b.r
+            );
+            shade.addColorStop(0, 'rgba(255, 255, 255, 0.38)');
+            shade.addColorStop(0.65, 'rgba(0, 0, 0, 0)');
+            shade.addColorStop(1, 'rgba(0, 0, 0, 0.42)');
+            ctx.fillStyle = shade;
             ctx.fill();
 
             if (!b.isCue) {
-                ctx.fillStyle = '#ffffff';
-                ctx.font = 'bold 12px sans-serif';
+                ctx.beginPath();
+                ctx.arc(b.x, b.y, b.r * 0.46, 0, Math.PI * 2);
+                ctx.fillStyle = '#f8fafc';
+                ctx.fill();
+
+                ctx.fillStyle = '#0f172a';
+                ctx.font = 'bold 10px sans-serif';
                 ctx.textAlign = 'center';
                 ctx.textBaseline = 'middle';
-                ctx.fillText(b.id, b.x, b.y);
+                ctx.fillText(b.id, b.x, b.y + 0.5);
             }
         }
 
@@ -426,4 +472,5 @@ const BilliardsGame = {
         this.rafId = requestAnimationFrame(() => this.loop());
     }
 };
+
 
