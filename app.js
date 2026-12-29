@@ -4,7 +4,7 @@ const App = {
         { id: 'first_game', title: 'Первый стол', desc: 'Сесть за любой игровой стол против бота', reward: 300, check: (a) => (a.gamesPlayed || 0) >= 1 },
         { id: 'first_win', title: 'Первая победа', desc: 'Обыграть бота и забрать банк стола', reward: 500, check: (a) => (a.wins || 0) >= 1 },
         { id: 'three_types', title: 'Разносторонний игрок', desc: 'Сыграть в 3 разные игры из зала', reward: 800, check: (a) => (a.playedGameIds || []).length >= 3 },
-        { id: 'all_games', title: 'Полный зал', desc: 'Попробовать все 8 игр портала NZGames', reward: 1200, check: (a) => (a.playedGameIds || []).length >= 8 },
+        { id: 'all_games', title: 'Полный зал', desc: 'Попробовать все 10 игр портала NZGames', reward: 1200, check: (a) => (a.playedGameIds || []).length >= 10 },
         { id: 'five_wins', title: 'Мастер столов', desc: 'Одержать 5 побед против ботов', reward: 1500, check: (a) => (a.wins || 0) >= 5 },
         { id: 'streak_3', title: 'Хет-трик', desc: 'Выиграть 3 партии подряд без поражений', reward: 900, check: (a) => (a.winStreak || 0) >= 3 },
         { id: 'rich_10k', title: 'Крупный банк', desc: 'Накопить 10 000 🪙 на балансе', reward: 1000, check: (a) => (a.balance || 0) >= 10000 },
@@ -30,6 +30,8 @@ const App = {
         { id: 'bs_dreadnought', title: 'Гроза дредноутов', desc: 'Потопить вражеский Дредноут в «Морском Бое»', reward: 450, check: (a) => (a.bsDreadnoughts || 0) >= 1 },
         { id: 'bs_sniper', title: 'Снайпер эскадры', desc: 'Сделать 3 точных попадания подряд в «Морском Бое»', reward: 600, check: (a) => (a.bsMaxHitStreak || 0) >= 3 },
         { id: 'bs_flawless', title: 'Непотопляемый', desc: 'Победить в «Морском Бое», сохранив минимум 5 кораблей', reward: 900, check: (a) => Boolean(a.bsFlawlessWin) },
+        { id: 'win_russian_billiards', title: 'Мастер пирамиды', desc: 'Победить в игре «Русский Бильярд»', reward: 550, check: (a) => ((a.winsByGame && a.winsByGame.russian_billiards) || 0) >= 1 },
+        { id: 'win_domino', title: 'Мастер костяшек', desc: 'Победить в игре «Домино»', reward: 500, check: (a) => ((a.winsByGame && a.winsByGame.domino) || 0) >= 1 },
         { id: 'bs_wins_3', title: 'Владыка морей', desc: 'Одержать 3 победы в игре «Морской Бой»', reward: 1200, check: (a) => ((a.winsByGame && a.winsByGame.battleship) || 0) >= 3 }
 
     ],
@@ -589,6 +591,10 @@ const App = {
                 alert('Файл battleship.js не загрузился или содержит ошибку.');
             }
         }
+                if (this.currentGameId === 'russian_billiards') {
+            RussianBilliardsGame.start(container, bet);
+        }
+                if (this.currentGameId === 'domino') DominoGame.start(container, bet);
 
     },
 
