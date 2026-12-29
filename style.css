@@ -1441,21 +1441,11 @@ input:focus, select:focus { border-color: #2563eb; background: #ffffff; }
     background: linear-gradient(90deg, #0284c7 0%, #06b6d4 100%);
 }
 
-/* === ВПИСЫВАНИЕ ПОЛЯ БИЛЬЯРДА В ПОЛНОЭКРАННЫЙ РЕЖИМ === */
-#screen-table:fullscreen .game-board canvas,
-#screen-table:-webkit-full-screen .game-board canvas,
-#screen-table.table-expanded .game-board canvas {
-    display: block;
-    width: auto !important;
-    height: auto !important;
-    max-width: 92vw;
-    max-height: calc(100dvh - 76px);
-    margin: 0 auto;
-    object-fit: contain;
+.card-russian-billiards::before {
+    background: linear-gradient(90deg, #991b1b 0%, #15803d 100%);
 }
 
-/* === ПРИЖАТИЕ БИЛЬЯРДА К ВЕРХНЕМУ КРАЮ ЗЕЛЁНОГО ПОЛЯ === */
-.game-board:has(#bil-canvas) {
+.game-board:has(#rb-canvas) {
     display: flex;
     flex-direction: column;
     justify-content: flex-start;
@@ -1463,6 +1453,10 @@ input:focus, select:focus { border-color: #2563eb; background: #ffffff; }
     padding-top: 10px;
 }
 
-.game-board:has(#bil-canvas) > div {
+.game-board:has(#rb-canvas) > div {
     margin-top: 0;
+}
+
+.card-domino::before {
+    background: linear-gradient(90deg, #16a34a 0%, #f59e0b 100%);
 }
