@@ -168,73 +168,87 @@ const BilliardsGame = {
         const W = this.logicalW;
         const H = this.logicalH;
         const p = this.pad;
+        const substeps = 8;
+        const stepFriction = Math.pow(0.985, 1 / substeps);
         let anyMoving = false;
 
-        for (const b of this.balls) {
-            if (b.sunk) continue;
-            b.x += b.vx;
-            b.y += b.vy;
-            b.vx *= 0.985;
-            b.vy *= 0.985;
-            if (Math.hypot(b.vx, b.vy) < 0.08) {
-                b.vx = 0;
-                b.vy = 0;
-            } else {
-                anyMoving = true;
+        for (let step = 0; step < substeps; step++) {
+            for (const b of this.balls) {
+                if (b.sunk) continue;
+                b.x += b.vx / substeps;
+                b.y += b.vy / substeps;
+                b.vx *= stepFriction;
+                b.vy *= stepFriction;
+
+                let fellInPocket = false;
+                for (const pk of this.pockets) {
+                    if (Math.hypot(b.x - pk.x, b.y - pk.y) < 28) {
+                        b.vx = 0;
+                        b.vy = 0;
+                        fellInPocket = true;
+                        if (b.isCue) {
+                            this.shotCueScratch = true;
+                            b.x = 185;
+                            b.y = H / 2;
+                        } else {
+                            b.sunk = true;
+                            this.shotSunkCount = (this.shotSunkCount || 0) + 1;
+                            if (this.turn === 'player') this.playerSunk += 1;
+                            else this.botSunk += 1;
+                        }
+                        break;
+                    }
+                }
+                if (fellInPocket) continue;
+
+                if (b.x - b.r < p) { b.x = p + b.r; b.vx = Math.abs(b.vx) * 0.9; }
+                if (b.x + b.r > W - p) { b.x = W - p - b.r; b.vx = -Math.abs(b.vx) * 0.9; }
+                if (b.y - b.r < p) { b.y = p + b.r; b.vy = Math.abs(b.vy) * 0.9; }
+                if (b.y + b.r > H - p) { b.y = H - p - b.r; b.vy = -Math.abs(b.vy) * 0.9; }
             }
 
-            if (b.x - b.r < p) { b.x = p + b.r; b.vx = Math.abs(b.vx) * 0.9; }
-            if (b.x + b.r > W - p) { b.x = W - p - b.r; b.vx = -Math.abs(b.vx) * 0.9; }
-            if (b.y - b.r < p) { b.y = p + b.r; b.vy = Math.abs(b.vy) * 0.9; }
-            if (b.y + b.r > H - p) { b.y = H - p - b.r; b.vy = -Math.abs(b.vy) * 0.9; }
+            for (let i = 0; i < this.balls.length; i++) {
+                const a = this.balls.at(i);
+                if (a.sunk) continue;
+                for (let j = i + 1; j < this.balls.length; j++) {
+                    const b = this.balls.at(j);
+                    if (b.sunk) continue;
+                    const dx = b.x - a.x;
+                    const dy = b.y - a.y;
+                    const dist = Math.hypot(dx, dy);
+                    const minDist = a.r + b.r;
+                    if (dist > 0 && dist < minDist) {
+                        const nx = dx / dist;
+                        const ny = dy / dist;
+                        const overlap = minDist - dist;
 
-            for (const pk of this.pockets) {
-                if (Math.hypot(b.x - pk.x, b.y - pk.y) < 21) {
-                    b.vx = 0;
-                    b.vy = 0;
-                    if (b.isCue) {
-                        this.shotCueScratch = true;
-                        b.x = 185;
-                        b.y = H / 2;
-                    } else {
-                        b.sunk = true;
-                        this.shotSunkCount = (this.shotSunkCount || 0) + 1;
-                        if (this.turn === 'player') this.playerSunk += 1;
-                        else this.botSunk += 1;
+                        const rvx = a.vx - b.vx;
+                        const rvy = a.vy - b.vy;
+                        const relNormal = rvx * nx + rvy * ny;
+
+                        a.x -= nx * (overlap * 0.5);
+                        a.y -= ny * (overlap * 0.5);
+                        b.x += nx * (overlap * 0.5);
+                        b.y += ny * (overlap * 0.5);
+
+                        if (relNormal > 0) {
+                            a.vx -= relNormal * nx;
+                            a.vy -= relNormal * ny;
+                            b.vx += relNormal * nx;
+                            b.vy += relNormal * ny;
+                        }
                     }
                 }
             }
         }
 
-        for (let i = 0; i < this.balls.length; i++) {
-            const a = this.balls.at(i);
-            if (a.sunk) continue;
-            for (let j = i + 1; j < this.balls.length; j++) {
-                const b = this.balls.at(j);
-                if (b.sunk) continue;
-                const dx = b.x - a.x;
-                const dy = b.y - a.y;
-                const dist = Math.hypot(dx, dy);
-                const minDist = a.r + b.r;
-                if (dist > 0 && dist < minDist) {
-                    const nx = dx / dist;
-                    const ny = dy / dist;
-                    const overlap = (minDist - dist) / 2;
-                    a.x -= nx * overlap;
-                    a.y -= ny * overlap;
-                    b.x += nx * overlap;
-                    b.y += ny * overlap;
-
-                    const dvx = a.vx - b.vx;
-                    const dvy = a.vy - b.vy;
-                    const dot = dvx * nx + dvy * ny;
-                    if (dot > 0) {
-                        a.vx -= dot * nx * 0.96;
-                        a.vy -= dot * ny * 0.96;
-                        b.vx += dot * nx * 0.96;
-                        b.vy += dot * ny * 0.96;
-                    }
-                }
+        for (const b of this.balls) {
+            if (b.sunk) continue;
+            if (Math.hypot(b.vx, b.vy) < 0.08) {
+                b.vx = 0;
+                b.vy = 0;
+            } else {
+                anyMoving = true;
             }
         }
 
@@ -285,7 +299,6 @@ const BilliardsGame = {
         this.shotSunkCount = 0;
         this.shotCueScratch = false;
     },
-
     draw() {
         const ctx = this.ctx;
         const W = this.logicalW;
@@ -472,5 +485,4 @@ const BilliardsGame = {
         this.rafId = requestAnimationFrame(() => this.loop());
     }
 };
-
 
