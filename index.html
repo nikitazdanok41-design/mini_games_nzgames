@@ -75,7 +75,7 @@
             </section>
 
             <div class="section-title-row">
-                <h2>Игровой зал (8 игр)</h2>
+                <h2>Игровой зал (10 игр)</h2>
                 <span class="subtitle">Нажмите «Играть», чтобы выбрать стол или соперника</span>
             </div>
 
@@ -158,6 +158,26 @@
                     </div>
                     <button type="button" onclick="App.openLobby('battleship', 'Морской Бой')">Играть</button>
                 </article>
+
+                <article class="game-card card-russian-billiards">
+                    <div>
+                        <span class="game-tag">Пирамида • 15 шаров</span>
+                        <div class="game-icon">⚪</div>
+                        <h3>Русский Бильярд</h3>
+                        <p>Свободная пирамида: бейте любым шаром, забивайте прицельные и «свояки» до 8 очков.</p>
+                    </div>
+                    <button type="button" onclick="App.openLobby('russian_billiards', 'Русский Бильярд')">Играть</button>
+                </article>
+
+                <article class="game-card card-domino">
+                    <div>
+                        <span class="game-tag">Костяшки • 28</span>
+                        <div class="game-icon">🁢</div>
+                        <h3>Домино</h3>
+                        <p>Стыкуйте костяшки от 0–0 до 6–6, добирайте с базара и скиньте руку быстрее бота.</p>
+                    </div>
+                    <button type="button" onclick="App.openLobby('domino', 'Домино')">Играть</button>
+                </article>
             </div>
         </main>
 
@@ -202,7 +222,7 @@
                     <div id="profile-avatar" class="profile-big-avatar">😎</div>
                     <div>
                         <h3 id="profile-username">Игрок</h3>
-                        <div id="profile-stats" class="subtitle">Выполнено достижений: 0 из 26</div>
+                        <div id="profile-stats" class="subtitle">Выполнено достижений: 0 из 32</div>
                     </div>
                 </div>
 
@@ -298,7 +318,10 @@
     <script src="checkers.js"></script>
     <script src="erudite.js"></script>
     <script src="battleship.js"></script>
+    <script src="russian-billiards.js"></script>
+    <script src="domino.js"></script>
     <script src="app.js"></script>
+    <script src="tournaments.js"></script>
     <script src="bonus.js"></script>
 </body>
 </html>
